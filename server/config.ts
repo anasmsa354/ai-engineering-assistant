@@ -9,6 +9,7 @@ const env = z.object({
   AI_PROVIDER: z.string().trim().toLowerCase().optional(),
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().optional(),
+  GEMINI_FALLBACK_MODEL: z.string().trim().optional(),
   GEMINI_BASE_URL: z.string().trim().optional(),
   ANTHROPIC_API_KEY: z.string().trim().optional(),
   ANTHROPIC_MODEL: z.string().trim().optional(),
@@ -22,7 +23,7 @@ const env = z.object({
   REQUIRE_SIGN_IN: bool,
 })
 
-export type ProviderSettings = { name: 'gemini' | 'anthropic'; apiKey: string; model: string; baseUrl?: string }
+export type ProviderSettings = { name: 'gemini' | 'anthropic'; apiKey: string; model: string; fallbackModel?: string; baseUrl?: string }
 
 export type Config = {
   port: number
@@ -38,7 +39,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const e = env.parse(source)
 
   const gemini: ProviderSettings | null = e.GEMINI_API_KEY
-    ? { name: 'gemini', apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-3.8-flash', baseUrl: e.GEMINI_BASE_URL || undefined }
+    ? { name: 'gemini', apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-3.8-flash', fallbackModel: e.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite', baseUrl: e.GEMINI_BASE_URL || undefined }
     : null
   const anthropic: ProviderSettings | null = e.ANTHROPIC_API_KEY
     ? { name: 'anthropic', apiKey: e.ANTHROPIC_API_KEY, model: e.ANTHROPIC_MODEL || 'claude-sonnet-5-5', baseUrl: e.ANTHROPIC_BASE_URL || undefined }

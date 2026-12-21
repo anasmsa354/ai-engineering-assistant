@@ -1,6 +1,9 @@
 /** Limits used by both the browser and the server, so they can never disagree. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 // what a student may pick
-export const MAX_IMAGE_BYTES = 4.5 * 1024 * 1024 // what is sent to the AI after resizing
+// What is actually sent, after resizing. Small enough that one chat request with several images stays under 4.5 MB,
+// which is the most that some free hosts accept.
+export const MAX_IMAGE_BYTES = 800 * 1024
+export const MAX_PDF_BYTES = 1.5 * 1024 * 1024
 export const MAX_IMAGE_EDGE = 2400
 export const MAX_PDF_PAGES = 5
 export const MAX_INSTRUCTIONS = 6000

@@ -10,7 +10,7 @@ import {
   type TutorRequest,
 } from '@shared/schemas'
 import type { ZodType } from 'zod'
-import { STATIC } from './env'
+import { NO_SERVER } from './env'
 import { accessToken } from './supabase'
 
 export class ApiError extends Error {
@@ -64,6 +64,6 @@ async function inBrowser<T>(run: (m: typeof import('./browserAi')) => Promise<T>
   }
 }
 export const askTutor = (r: TutorRequest, signal: AbortSignal): Promise<TutorReply> =>
-  STATIC ? inBrowser((m) => m.tutorInBrowser(r, signal)) : call('/tutor', tutorReply, r, signal)
+  NO_SERVER ? inBrowser((m) => m.tutorInBrowser(r, signal)) : call('/tutor', tutorReply, r, signal)
 export const checkDrawing = (r: ReviewRequest, signal: AbortSignal): Promise<Review> =>
-  STATIC ? inBrowser((m) => m.reviewInBrowser(r, signal)) : call('/review', review, r, signal)
+  NO_SERVER ? inBrowser((m) => m.reviewInBrowser(r, signal)) : call('/review', review, r, signal)

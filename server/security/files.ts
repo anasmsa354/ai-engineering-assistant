@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES, MAX_UPLOAD_BYTES } from '../../shared/limits'
+import { MAX_IMAGE_BYTES, MAX_PDF_BYTES } from '../../shared/limits'
 import type { FilePayload } from '../../shared/schemas'
 import { errors } from '../../shared/errors'
 
@@ -20,7 +20,7 @@ export function checkFile(file: FilePayload, { allowPdf = true } = {}): FilePayl
   if (actual !== file.mediaType) throw errors.badFile('The file’s contents do not match its type. Save it again as JPG, PNG or PDF.')
   if (actual === 'application/pdf') {
     if (!allowPdf) throw errors.badFile('Attach a JPG or PNG image here. To check a PDF, use the drawing checker.')
-    if (bytes.length > MAX_UPLOAD_BYTES) throw errors.tooLarge()
+    if (bytes.length > MAX_PDF_BYTES) throw errors.tooLarge()
     if (bytes.includes('/Encrypt')) throw errors.badFile('This PDF is locked with a password. Save an unlocked copy and try again.')
   } else if (bytes.length > MAX_IMAGE_BYTES) {
     throw errors.tooLarge()

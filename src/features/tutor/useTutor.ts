@@ -20,7 +20,7 @@ export const newConversation = (context: Conversation['context'] = null): Conver
 /** Everything the tutor needs to continue: recent messages, recent images, its own notes, and the drawing if there is one. */
 async function buildRequest(c: Conversation, history: History): Promise<TutorRequest> {
   const recent = c.messages.slice(-(MAX_MESSAGES - 1))
-  const images = new Set(recent.flatMap((m) => m.attachments.map((a) => a.id)).slice(-MAX_IMAGES_PER_CHAT_REQUEST))
+  const images = new Set(recent.flatMap((m) => m.attachments.map((a) => a.id)).slice(-(c.context ? MAX_IMAGES_PER_CHAT_REQUEST - 1 : MAX_IMAGES_PER_CHAT_REQUEST)))
   const messages = await Promise.all(
     recent.map(async (m) => {
       const found = await Promise.all(m.attachments.filter((a) => images.has(a.id)).map((a) => files.get(a.id)))

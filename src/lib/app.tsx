@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getHealth } from './api'
-import { STATIC } from './env'
+import { NO_SERVER } from './env'
 import { accountHistory, files, guestHistory, type History } from './store'
 import { accountsEnabled, supabase } from './supabase'
 
@@ -29,7 +29,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!accountsEnabled)
 
   useEffect(() => {
-    if (STATIC) {
+    if (NO_SERVER) {
       import('./browserAi').then((m) => m.browserAiReady()).then((ok) => setAi(ok ? 'ready' : 'off'), () => setAi('off'))
       return
     }

@@ -1,4 +1,4 @@
-import { FILE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_EDGE, MAX_PDF_PAGES, MAX_UPLOAD_BYTES, type FileType } from '@shared/limits'
+import { FILE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_EDGE, MAX_PDF_BYTES, MAX_PDF_PAGES, MAX_UPLOAD_BYTES, type FileType } from '@shared/limits'
 import type { FilePayload } from '@shared/schemas'
 
 export class FileProblem extends Error {}
@@ -28,7 +28,13 @@ export async function prepareFile(file: File, { allowPdf = true } = {}): Promise
     const { pdfPageCount } = await import('./pdf')
     const pages = await pdfPageCount(file)
     if (pages > MAX_PDF_PAGES) throw new FileProblem(`That PDF has ${pages} pages. Upload up to ${MAX_PDF_PAGES} pages at a time.`)
-    return { blob: file, name: file.name, mediaType: type }
+    if (file.size <= MAX_PDF_BYTES) return { blob: file, name: file.name, mediaType: type }
+    // A big PDF is usually a scan. One page can be sent as an image instead.
+    if (pages > 1) throw new FileProblem('That PDF is large and has several pages. Upload one page at a time.')
+    const { pdfToImages } = await import('./pdf')
+    const [page] = await pdfToImages(file, MAX_IMAGE_EDGE)
+    const bytes = Uint8Array.from(atob(page!.slice(page!.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    return shrinkImage(new File([bytes], file.name), 'image/jpeg')
   }
   return shrinkImage(file, type)
 }
@@ -40,24 +46,27 @@ async function shrinkImage(file: File, type: 'image/jpeg' | 'image/png'): Promis
   } catch {
     throw new FileProblem('That image could not be opened. It may be damaged. Try saving it again.')
   }
-  const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height))
-  // Redrawing also removes hidden photo data such as where the picture was taken.
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-
-  const encode = (t: string, q?: number) => new Promise<Blob | null>((done) => canvas.toBlob(done, t, q))
-  let blob = await encode(type, 0.92)
-  let mediaType: FileType = type
-  if (!blob || blob.size > MAX_IMAGE_BYTES) {
-    blob = await encode('image/jpeg', 0.85)
-    mediaType = 'image/jpeg'
+  const draw = (edge: number, t: FileType, quality: number) => {
+    const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height))
+    // Redrawing also removes hidden photo data such as where the picture was taken.
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return new Promise<Blob | null>((done) => canvas.toBlob(done, t, quality))
   }
+  // Best quality first, then smaller steps until it fits.
+  let mediaType: FileType = type
+  let blob = await draw(MAX_IMAGE_EDGE, type, 0.9)
+  for (const [edge, quality] of [[MAX_IMAGE_EDGE, 0.82], [2000, 0.78], [1700, 0.72], [1400, 0.65]] as const) {
+    if (blob && blob.size <= MAX_IMAGE_BYTES) break
+    mediaType = 'image/jpeg'
+    blob = await draw(edge, mediaType, quality)
+  }
+  bitmap.close()
   if (!blob || blob.size > MAX_IMAGE_BYTES) throw new FileProblem('That image is too detailed to send. Save a smaller copy and try again.')
   return { blob, name: file.name, mediaType }
 }
