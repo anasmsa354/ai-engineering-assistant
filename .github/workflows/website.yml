@@ -29,8 +29,6 @@ jobs:
         env:
           VITE_ROUTER: memory
           VITE_BASE: ./
-          # The AI server on Vercel. It holds the key and only answers this website.
-          VITE_API_URL: https://ai-engineering-assistant-nine.vercel.app
       - run: rm dist/sw.js && sed -i '/rel="manifest"/d' dist/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
