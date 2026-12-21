@@ -1,0 +1,21 @@
+# Tells Render (https://render.com) how to run this project. Nothing secret belongs in this file.
+services:
+  - type: web
+    name: ai-engineering-assistant
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render puts three proxies in front of the app. This lets request limits count each visitor separately.
+      - key: TRUST_PROXY
+        value: "3"
+      - key: DAILY_AI_REQUEST_LIMIT
+        value: "150"
+      # Render asks for this one on its own page. Leave it empty to run demo mode only.
+      - key: GEMINI_API_KEY
+        sync: false

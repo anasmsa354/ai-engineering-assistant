@@ -1,0 +1,9 @@
+*.log
+.DS_Store
+.env
+.env.local
+dist
+dist-e2e
+dist-server
+dist-static
+node_modules
