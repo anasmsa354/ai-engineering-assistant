@@ -14,7 +14,7 @@ async function realType(file: Blob): Promise<FileType | null> {
 }
 
 /** Checks a chosen file, and shrinks big photos so they upload quickly. */
-export async function prepareFile(file: File, { allowPdf = true } = {}): Promise<PreparedFile> {
+export async function prepareFile(file: File, { allowPdf = true, pdfAsImage = false } = {}): Promise<PreparedFile> {
   if (file.size === 0) throw new FileProblem('That file is empty. Choose another one.')
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new FileProblem(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${MAX_UPLOAD_BYTES / 1048576} MB.`)
@@ -28,9 +28,9 @@ export async function prepareFile(file: File, { allowPdf = true } = {}): Promise
     const { pdfPageCount } = await import('./pdf')
     const pages = await pdfPageCount(file)
     if (pages > MAX_PDF_PAGES) throw new FileProblem(`That PDF has ${pages} pages. Upload up to ${MAX_PDF_PAGES} pages at a time.`)
-    if (file.size <= MAX_PDF_BYTES) return { blob: file, name: file.name, mediaType: type }
-    // A big PDF is usually a scan. One page can be sent as an image instead.
-    if (pages > 1) throw new FileProblem('That PDF is large and has several pages. Upload one page at a time.')
+    if (!pdfAsImage && file.size <= MAX_PDF_BYTES) return { blob: file, name: file.name, mediaType: type }
+    // Big PDFs are usually scans, and some AI services read images only. One page can be sent as an image instead.
+    if (pages > 1) throw new FileProblem('That PDF has several pages. Upload one page at a time.')
     const { pdfToImages } = await import('./pdf')
     const [page] = await pdfToImages(file, MAX_IMAGE_EDGE)
     const bytes = Uint8Array.from(atob(page!.slice(page!.indexOf(',') + 1)), (c) => c.charCodeAt(0))

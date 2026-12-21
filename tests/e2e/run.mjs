@@ -294,11 +294,13 @@ await test('inside Claude: chat, check a PDF, discuss it, and see clear errors',
 hosted.stop()
 
 /* ------------------------------------- real workflows, both AI providers */
-for (const provider of ['gemini', 'anthropic']) {
+for (const provider of ['openrouter', 'gemini', 'anthropic']) {
   console.log(`\nWith an AI service (${provider} format, canned answers)`)
   const ai = await fakeAi()
   const app = await startApp(
-    provider === 'gemini'
+    provider === 'openrouter'
+      ? { OPENROUTER_API_KEY: 'test-key-openrouter', OPENROUTER_BASE_URL: ai.url }
+      : provider === 'gemini'
       ? { GEMINI_API_KEY: 'test-key-gemini', GEMINI_BASE_URL: ai.url }
       : { ANTHROPIC_API_KEY: 'test-key-anthropic', ANTHROPIC_BASE_URL: ai.url },
   )
@@ -325,7 +327,7 @@ for (const provider of ['gemini', 'anthropic']) {
     await see(p, 'No assignment instructions were provided')
     await p.getByRole('button', { name: 'Show issue 1' }).waitFor()
     assert.ok(sent().includes('careful reviewer'), 'reviewer role is used')
-    assert.ok(/"(mimeType|media_type)":"image\/png"/.test(sent()), 'image is sent')
+    assert.ok(/"(mimeType|media_type)":"image\/png"|data:image\/png/.test(sent()), 'image is sent')
   })
 
   await test('"Help me understand this" opens the tutor with the drawing and the issue', async () => {
@@ -334,7 +336,7 @@ for (const provider of ['gemini', 'anthropic']) {
     await see(p, 'How did you choose the width of the side view?')
     assert.ok(sent().includes('patient university teaching assistant'), 'tutor role is used')
     assert.ok(sent().includes('Start there') && sent().includes('Depth may not agree'), 'issue is passed on')
-    assert.ok(/"(mimeType|media_type)":"image\/png"/.test(sent()), 'drawing is passed on')
+    assert.ok(/"(mimeType|media_type)":"image\/png"|data:image\/png/.test(sent()), 'drawing is passed on')
     assert.equal(ai.calls.length, 2, 'the conversation starts exactly once')
   })
 
@@ -352,7 +354,7 @@ for (const provider of ['gemini', 'anthropic']) {
     await p.getByLabel('Your message').fill('here is my sketch')
     await p.keyboard.press('Enter')
     await see(p, 'I can see your sketch')
-    assert.equal(sent().match(/"(mimeType|media_type)":"image\/(png|jpeg)"/g).length, 2, 'drawing and new image are sent')
+    assert.equal(sent().match(/"(mimeType|media_type)":"image\/(png|jpeg)"|data:image\/(png|jpeg)/g).length, 2, 'drawing and new image are sent')
     assert.ok(sent().includes('Depth is in the top view'), 'the tutor’s notes are sent back')
   })
 
@@ -378,7 +380,7 @@ for (const provider of ['gemini', 'anthropic']) {
     await p.getByRole('button', { name: 'Analyze drawing' }).click()
     await see(p, 'Your last version had 2 possible issues. This one has 1 possible issue.')
     assert.ok(sent().includes('Depth may not agree') && sent().includes('First-angle projection'), 'earlier issues and instructions are sent')
-    assert.ok(sent().includes('application/pdf'), 'the PDF is sent')
+    assert.ok(sent().includes(provider === 'openrouter' ? 'data:image/jpeg' : 'application/pdf'), 'the PDF is sent, as an image where needed')
     assert.equal(await p.getByText('No assignment instructions were provided').count(), 0)
     await p.locator('img[alt="first-attempt.pdf"]').waitFor()
   })

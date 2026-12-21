@@ -15,7 +15,7 @@ let port = 8900
 export async function startApp(env) {
   const p = port++
   const child = spawn(process.execPath, ['dist-server/index.js'], {
-    env: { ...process.env, AI_PROVIDER: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', REQUIRE_SIGN_IN: '', ...env, PORT: String(p) },
+    env: { ...process.env, AI_PROVIDER: '', OPENROUTER_API_KEY: '', GROQ_API_KEY: '', GEMINI_API_KEY: '', ANTHROPIC_API_KEY: '', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', REQUIRE_SIGN_IN: '', ...env, PORT: String(p) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let log = ''
@@ -44,6 +44,7 @@ export async function fakeAi() {
   const server = createServer(async (req, res) => {
     const body = await readJson(req)
     const gemini = req.url.includes(':generateContent')
+    const groq = req.url.includes('/chat/completions')
     calls.push({ url: req.url, headers: req.headers, body, gemini })
     const next = queue.shift() ?? { status: 500 }
     const send = (code, json) => {
@@ -56,7 +57,9 @@ export async function fakeAi() {
     const text = typeof next.answer === 'string' ? next.answer : JSON.stringify(next.answer)
     send(
       200,
-      gemini
+      groq
+        ? { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: text } }] }
+        : gemini
         ? { candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }] }
         : { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } },
     )

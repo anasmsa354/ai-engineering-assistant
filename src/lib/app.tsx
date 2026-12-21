@@ -10,6 +10,8 @@ export type Account = { id: string; email: string }
 type AppState = {
   ai: AiStatus
   signInRequired: boolean
+  /** false when a PDF has to be sent as an image. */
+  readsPdf: boolean
   account: Account | null
   /** false until we know whether someone is signed in. */
   ready: boolean
@@ -24,6 +26,7 @@ const Ctx = createContext<AppState | null>(null)
 export function AppProvider({ children }: { children: ReactNode }) {
   const [ai, setAi] = useState<AiStatus>('checking')
   const [signInRequired, setSignInRequired] = useState(false)
+  const [readsPdf, setReadsPdf] = useState(true)
   const [account, setAccount] = useState<Account | null>(null)
   const [history, setHistory] = useState<History>(guestHistory)
   const [ready, setReady] = useState(!accountsEnabled)
@@ -37,6 +40,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (h) => {
         setAi(h.ai.configured ? 'ready' : 'off')
         setSignInRequired(h.signInRequired)
+        setReadsPdf(h.ai.readsPdf)
       },
       () => setAi('off'),
     )
@@ -77,8 +81,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [account])
 
   const value = useMemo(
-    () => ({ ai, signInRequired, account, ready, history, owner: account?.id ?? 'guest', signOut }),
-    [ai, signInRequired, account, ready, history, signOut],
+    () => ({ ai, signInRequired, readsPdf, account, ready, history, owner: account?.id ?? 'guest', signOut }),
+    [ai, signInRequired, readsPdf, account, ready, history, signOut],
   )
   return <Ctx value={value}>{children}</Ctx>
 }

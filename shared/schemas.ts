@@ -127,7 +127,13 @@ export type TutorRequest = z.input<typeof tutorRequest>
 
 export const health = z.object({
   ok: z.literal(true),
-  ai: z.object({ configured: z.boolean(), provider: z.string().nullable(), model: z.string().nullable() }),
+  ai: z.object({
+    configured: z.boolean(),
+    provider: z.string().nullable(),
+    model: z.string().nullable(),
+    /** Some AI services read images only. The browser then turns a PDF page into an image. */
+    readsPdf: z.boolean().default(true),
+  }),
   signInRequired: z.boolean(),
 })
 export type Health = z.infer<typeof health>

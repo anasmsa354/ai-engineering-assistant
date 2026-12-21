@@ -14,7 +14,7 @@ import { files } from '@/lib/store'
 import type { ReviewRecord } from '@/lib/types'
 
 export default function CheckerPage() {
-  const { ai, history, ready, owner, signInRequired, account } = useApp()
+  const { ai, history, ready, owner, signInRequired, readsPdf, account } = useApp()
   const navigate = useNavigate()
   const [query] = useSearchParams()
   const again = query.get('again')
@@ -59,7 +59,7 @@ export default function CheckerPage() {
     setProblem('')
     setReading(true)
     try {
-      setFile(await prepareFile(f))
+      setFile(await prepareFile(f, { pdfAsImage: !readsPdf }))
     } catch (e) {
       setFile(null)
       setProblem(e instanceof FileProblem ? e.message : 'That file could not be opened. Try another one.')

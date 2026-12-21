@@ -7,6 +7,12 @@ const bool = z
 
 const env = z.object({
   AI_PROVIDER: z.string().trim().toLowerCase().optional(),
+  OPENROUTER_API_KEY: z.string().trim().optional(),
+  OPENROUTER_MODEL: z.string().trim().optional(),
+  OPENROUTER_BASE_URL: z.string().trim().optional(),
+  GROQ_API_KEY: z.string().trim().optional(),
+  GROQ_MODEL: z.string().trim().optional(),
+  GROQ_BASE_URL: z.string().trim().optional(),
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().optional(),
   GEMINI_FALLBACK_MODEL: z.string().trim().optional(),
@@ -23,7 +29,7 @@ const env = z.object({
   REQUIRE_SIGN_IN: bool,
 })
 
-export type ProviderSettings = { name: 'gemini' | 'anthropic'; apiKey: string; model: string; fallbackModel?: string; baseUrl?: string }
+export type ProviderSettings = { name: 'openrouter' | 'groq' | 'gemini' | 'anthropic'; apiKey: string; model: string; fallbackModel?: string; baseUrl?: string }
 
 export type Config = {
   port: number
@@ -35,9 +41,18 @@ export type Config = {
   requireSignIn: boolean
 }
 
+/** Free models on OpenRouter that read images, best first. */
+const FREE_MODELS = 'nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free,openrouter/free'
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const e = env.parse(source)
 
+  const openrouter: ProviderSettings | null = e.OPENROUTER_API_KEY
+    ? { name: 'openrouter', apiKey: e.OPENROUTER_API_KEY, model: e.OPENROUTER_MODEL || FREE_MODELS, baseUrl: e.OPENROUTER_BASE_URL || undefined }
+    : null
+  const groq: ProviderSettings | null = e.GROQ_API_KEY
+    ? { name: 'groq', apiKey: e.GROQ_API_KEY, model: e.GROQ_MODEL || 'qwen/qwen3.8-27b', baseUrl: e.GROQ_BASE_URL || undefined }
+    : null
   const gemini: ProviderSettings | null = e.GEMINI_API_KEY
     ? { name: 'gemini', apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-3.8-flash', fallbackModel: e.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite', baseUrl: e.GEMINI_BASE_URL || undefined }
     : null
@@ -55,7 +70,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 
   return {
     port: e.PORT,
-    provider: e.AI_PROVIDER === 'anthropic' ? (anthropic ?? gemini) : (gemini ?? anthropic),
+    // The one that was asked for, or else the first one that has a key.
+    provider: [openrouter, groq, gemini, anthropic].find((p) => p?.name === e.AI_PROVIDER) ?? openrouter ?? groq ?? gemini ?? anthropic,
     dailyLimit: e.DAILY_AI_REQUEST_LIMIT,
     trustProxy: e.TRUST_PROXY,
     allowedOrigins: e.ALLOWED_ORIGINS.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),

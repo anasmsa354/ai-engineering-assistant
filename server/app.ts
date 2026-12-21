@@ -64,7 +64,7 @@ export function createApp(config: Config, options: { provider?: AiProvider; stat
   api.get('/health', (_req, res) => {
     const body: Health = {
       ok: true,
-      ai: { configured: ai !== null, provider: config.provider?.name ?? null, model: config.provider?.model ?? null },
+      ai: { configured: ai !== null, provider: config.provider?.name ?? null, model: config.provider?.model ?? null, readsPdf: !['openrouter', 'groq'].includes(config.provider?.name ?? '') },
       signInRequired: config.requireSignIn,
     }
     res.json(body)
